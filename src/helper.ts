@@ -1,6 +1,5 @@
-import { App, Editor, EditorPosition, MarkdownView, TFile } from 'obsidian';
+import { App, Editor, EditorPosition, MarkdownView, TFile, WorkspaceLeaf } from 'obsidian';
 import { EditorView } from '@codemirror/view';
-import { CustomWsLeaf, WindowItem } from './type';
 import { LineBlock } from './cursor-position';
 
 const getEditorView = (editor: Editor): EditorView => (editor as Editor & { cm: EditorView }).cm;
@@ -28,29 +27,22 @@ const findLineBlock = (app: App, file: TFile | null, line: number): LineBlock =>
 	}
 };
 
-const getExistingLeaf = (app: App, path: string): CustomWsLeaf | undefined => {
+// The window of the tab: the main window or a pop-out window.
+const windowOf = (leaf: WorkspaceLeaf): Window => leaf.getContainer().win;
+
+// The tab where the file is already open, in the same window as the tab the user is working in. Tabs in the same tab group come first.
+// Tabs in other windows (pop-out windows) are not used, so that jumping does not move the focus to another window.
+const getExistingLeaf = (app: App, path: string): WorkspaceLeaf | undefined => {
 	// When opening from the sidebar, no editor is active, so use the most recently active tab instead.
 	const baseLeaf = app.workspace.getActiveViewOfType(MarkdownView)?.leaf ?? app.workspace.getMostRecentLeaf();
-	const activeLeafId = (baseLeaf as CustomWsLeaf | null)?.id || '';
-	const windows = generateWindows(app.workspace.getLeavesOfType('markdown') as CustomWsLeaf[]);
-	const window = windows.find(win => !!win.leaves.find(leaf => leaf.id === activeLeafId));
-	return window?.leaves.find(leaf => {
-		const { file, state } = leaf.view;
-		return file?.path === path || state?.file === path;
-	});
-};
-
-const generateWindows = (leaves: CustomWsLeaf[]): WindowItem[] => {
-	return leaves.reduce((acc, cur) => {
-		const win = acc.find(window => window.id === cur.parent?.id || '');
-		if (win) {
-			win.leaves = [...win.leaves, cur];
-			return acc;
-		} else {
-			const newWindow = cur.containerEl?.ownerDocument.defaultView ?? window;
-			return [...acc, { id: cur.parent?.id || '', window: newWindow, leaves: [cur] }];
-		}
-	}, [] as WindowItem[]);
+	if (!baseLeaf) {
+		return undefined;
+	}
+	const win = windowOf(baseLeaf);
+	// The view state also has the file of a tab not loaded yet (deferred), whose view is not a MarkdownView.
+	const leaves = app.workspace.getLeavesOfType('markdown')
+		.filter(leaf => windowOf(leaf) === win && leaf.getViewState().state?.file === path);
+	return leaves.find(leaf => leaf.parent === baseLeaf.parent) ?? leaves[0];
 };
 
 export const helpers = {

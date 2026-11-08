@@ -81,7 +81,7 @@ export class SettingTab extends PluginSettingTab {
 			},
 			{
 				name: 'Open in',
-				desc: 'Where to open a file when you jump to a mark in a file that is not open yet. If the file is already open, its tab is used. In the mark lists, Ctrl/Cmd+click (Ctrl/Cmd+Enter in the search) opens it the other way.',
+				desc: 'Where to open a file when you jump to a mark in a file that is not open yet. If the file is already open in the same window, its tab is used. In the mark lists, Ctrl/Cmd+click (Ctrl/Cmd+Enter in the search) opens it the other way.',
 				control: { type: 'dropdown', key: 'openIn', options: OPEN_IN, defaultValue: DEFAULT_SETTINGS.openIn },
 			},
 			{

@@ -511,7 +511,7 @@ export default class LineMarks extends Plugin {
 		await this.openMark(nextPath, isNext ? lines[0] : lines[lines.length - 1]);
 	}
 
-	// Opens the file (in its tab if already open) and moves the cursor to the given line (scrolls to it in reading mode).
+	// Opens the file (in its tab if already open in the same window) and moves the cursor to the given line (scrolls to it in reading mode).
 	// `isOtherWay` is true when the mark was chosen in a mark list with Ctrl/Cmd held. Opens the file the other way from the "Open in" setting.
 	private async openMark(path: string, line: number, isOtherWay = false): Promise<void> {
 		const file = this.app.vault.getAbstractFileByPath(path);
