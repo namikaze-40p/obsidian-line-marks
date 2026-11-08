@@ -530,6 +530,10 @@ export default class LineMarks extends Plugin {
 		if (!existingLeaf) {
 			// Do not pass the line in eState: in editing mode, Obsidian adds a highlight that stays until the user clicks.
 			await leaf.openFile(file);
+		} else if (leaf.isDeferred) {
+			// A tab in the background is not loaded yet after Obsidian starts (deferred). loadIfDeferred returns before the content of the file is loaded
+			// into the editor, so moving the cursor right after it goes to the first line. Setting the same view state again waits until the file is loaded.
+			await leaf.setViewState(leaf.getViewState());
 		}
 		// When opened from the sidebar, the tab may not become active, so activate it explicitly.
 		// Skip it if the tab is already active, because focusing it again can restore its previous scroll position.
