@@ -157,10 +157,13 @@ export default class LineMarks extends Plugin {
 		this.addSettingTab(this.settingTab);
 
 		this.registerEvent(this.app.vault.on('rename', (file, oldPath) => this.onFileRename(file, oldPath)));
-		// Do not keep holding the view of a closed tab.
+		// Do not keep holding the view (or the editor) of a closed tab.
 		this.registerEvent(this.app.workspace.on('layout-change', () => {
 			if (this.lastPreviewJump && !this.lastPreviewJump.view.containerEl.isConnected) {
 				this.lastPreviewJump = null;
+			}
+			if (this.lastEditorJump && !this.lastEditorJump.editorView.dom.isConnected) {
+				this.lastEditorJump = null;
 			}
 		}));
 		this.registerEvent(this.app.vault.on('delete', file => this.onFileDelete(file)));
