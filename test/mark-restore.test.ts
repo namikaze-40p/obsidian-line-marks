@@ -33,6 +33,19 @@ describe('restoreMarks', () => {
 		test('does not put marks beyond the line count of the file', () => {
 			assert.deepEqual(restore(lines, { ctime: 1, marks: [{ line: 9, text: 'zzz', createdAt: 0 }] }, 1), []);
 		});
+
+		// Line 1 is the original line of the first mark (its text is not found), and the line with the text of the second.
+		test('when marks end up on the same line, keeps the one marked first', () => {
+			const restoreLabels = (marks: SavedFile['marks']) => restoreMarks(Text.of(lines), { ctime: 1, marks }, 1).map(({ label }) => label);
+			assert.deepEqual(restoreLabels([
+				{ line: 1, text: 'zzz', createdAt: 1, label: 'first' },
+				{ line: 2, text: 'aaa', createdAt: 2, label: 'second' },
+			]), ['first']);
+			assert.deepEqual(restoreLabels([
+				{ line: 1, text: 'zzz', createdAt: 2, label: 'second' },
+				{ line: 2, text: 'aaa', createdAt: 1, label: 'first' },
+			]), ['first']);
+		});
 	});
 
 	describe('different ctime (may not be the same file)', () => {

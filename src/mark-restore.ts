@@ -19,8 +19,13 @@ export const restoreMarks = (doc: Text, saved: SavedFile | undefined, ctime: num
 	const marks = new Map<number, Mark>();
 	saved.marks.forEach(mark => {
 		const line = findLine(doc, mark, isSameFile);
-		if (line !== null) {
-			const from = doc.line(line).from;
+		if (line === null) {
+			return;
+		}
+		const from = doc.line(line).from;
+		// Marks that end up on the same line are merged, keeping the one marked first (the same as addMark in mark-tracker.ts).
+		const existing = marks.get(from);
+		if (!existing || mark.createdAt < existing.createdAt) {
 			marks.set(from, { from, createdAt: mark.createdAt, ...pickMeta(mark) });
 		}
 	});
