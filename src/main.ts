@@ -18,8 +18,6 @@ import { FLASH_DURATION, flashField, flashLine } from './flash-line';
 import { centerWidget, waitForElement } from './block-widget';
 import { MarkColor, MarkMeta, SavedMark } from './type';
 
-const getEditorView = (editor: Editor): EditorView => (editor as Editor & { cm: EditorView }).cm;
-
 // `current` is the current position (1-based line number). `moveTo` moves to the given line (1-based).
 type JumpPosition = { file: TFile | null, current: number, moveTo: (line: number) => void };
 
@@ -79,7 +77,7 @@ export default class LineMarks extends Plugin {
 			id: 'edit-mark',
 			name: 'Edit label and color',
 			editorCallback: (editor: Editor) => {
-				const view = getEditorView(editor);
+				const view = helpers.getEditorView(editor);
 				this.editMark(view, view.state.selection.main.head);
 			},
 		});
@@ -302,7 +300,7 @@ export default class LineMarks extends Plugin {
 	}
 
 	private toggleMark(editor: Editor): void {
-		const view = getEditorView(editor);
+		const view = helpers.getEditorView(editor);
 		toggleMark(view, view.state.selection.main.head, this.getDefaultMeta());
 	}
 
@@ -394,7 +392,7 @@ export default class LineMarks extends Plugin {
 	private getEditorLine(editor: Editor, file: TFile | null): number {
 		const cursorLine = editor.getCursor().line;
 		const jump = this.lastEditorJump;
-		if (jump?.editorView === getEditorView(editor) && jump.path === (file?.path ?? null) && jump.cursorLine === cursorLine) {
+		if (jump?.editorView === helpers.getEditorView(editor) && jump.path === (file?.path ?? null) && jump.cursorLine === cursorLine) {
 			return jump.line;
 		}
 		return cursorLine;
@@ -556,7 +554,7 @@ export default class LineMarks extends Plugin {
 	private moveCursor(editor: Editor, line: number, file: TFile | null): void {
 		const target = Math.min(line, editor.lastLine());
 		const pos = { line: target, ch: this.findCursorCh(file, target, editor.getLine(target)) };
-		const editorView = getEditorView(editor);
+		const editorView = helpers.getEditorView(editor);
 		// Focus before moving the cursor: in Live Preview, a table opens the editor of the cell only when the editor has focus as the cursor moves into it.
 		// (When jumping from the sidebar, the sidebar still has focus.)
 		editorView.focus();

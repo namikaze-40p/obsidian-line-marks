@@ -3,11 +3,13 @@ import { EditorView } from '@codemirror/view';
 import { CustomWsLeaf, WindowItem } from './type';
 import { LineBlock } from './cursor-position';
 
+const getEditorView = (editor: Editor): EditorView => (editor as Editor & { cm: EditorView }).cm;
+
 const setCursor = (editor: Editor, pos: EditorPosition): void => {
 	editor.setCursor(pos);
 	// Focus the editor of the note itself. editor.focus() focuses the editor of a table cell instead while it is open (in Live Preview),
 	// which keeps showing the cursor in the table after jumping elsewhere.
-	(editor as Editor & { cm: EditorView }).cm.focus();
+	getEditorView(editor).focus();
 };
 
 // The kind of block the line (0-based) is in, according to the metadata cache.
@@ -52,6 +54,7 @@ const generateWindows = (leaves: CustomWsLeaf[]): WindowItem[] => {
 };
 
 export const helpers = {
+	getEditorView,
 	setCursor,
 	findLineBlock,
 	getExistingLeaf,
