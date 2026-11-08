@@ -7,7 +7,7 @@ import { MarkListModal } from './mark-list-modal';
 import { MARK_LIST_VIEW_TYPE, MarkListView } from './mark-list-view';
 import { collectLabels, confirmUnmarkAll, confirmUnmarkFile, pluralize } from './mark-list-actions';
 import { helpers } from './helper';
-import { MarkStore } from './mark-store';
+import { findNextPath, MarkStore } from './mark-store';
 import { createMarkExtension, editMark, findMark, toggleMark } from './mark-extension';
 import { EditMarkModal } from './edit-mark-modal';
 import { pickMeta } from './mark-restore';
@@ -502,21 +502,14 @@ export default class LineMarks extends Plugin {
 		}, { capture: true });
 	}
 
-	// The current file is included, so that when no other file has marks to jump to, it wraps around to the first (or last) mark in the current file.
+	// When no other file has marks to jump to, it wraps around to the first (or last) mark in the current file.
 	private async jumpToOtherFile(file: TFile | null, isNext: boolean, filter: JumpFilter = null): Promise<void> {
-		const paths = this.store.paths().filter(path => this.app.vault.getAbstractFileByPath(path) instanceof TFile && (path === file?.path || this.findJumpTargets(path, filter).length));
-		if (!paths.length) {
+		const paths = this.store.paths().filter(path => this.app.vault.getAbstractFileByPath(path) instanceof TFile && this.findJumpTargets(path, filter).length);
+		const nextPath = findNextPath(paths, file?.path ?? null, isNext);
+		if (!nextPath) {
 			return;
 		}
-		const index = file ? paths.indexOf(file.path) : -1;
-		const nextIndex = index < 0
-			? (isNext ? 0 : paths.length - 1)
-			: (index + (isNext ? 1 : -1) + paths.length) % paths.length;
-		const nextPath = paths[nextIndex];
 		const lines = this.findJumpTargets(nextPath, filter).map(({ line }) => line);
-		if (!lines.length) {
-			return;
-		}
 		await this.openMark(nextPath, isNext ? lines[0] : lines[lines.length - 1]);
 	}
 

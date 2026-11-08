@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MarkStore } from '../src/mark-store.ts';
+import { findNextPath, MarkStore } from '../src/mark-store.ts';
 import { groupMarkListItems } from '../src/mark-list.ts';
 import type { SavedFile } from '../src/type.ts';
 
@@ -60,5 +60,55 @@ describe('MarkStore.paths', () => {
 		const { store } = createStore(Object.fromEntries(paths.map(path => [path, file(1)])));
 		const items = paths.map(path => ({ path, line: 1, text: '', createdAt: 1, isMissing: false }));
 		assert.deepEqual(store.paths(), groupMarkListItems(items).map(({ path }) => path));
+	});
+});
+
+describe('findNextPath', () => {
+	const paths = ['a.md', 'c.md', 'e.md'];
+
+	test('moves to the file after (or before) the current file', () => {
+		assert.equal(findNextPath(paths, 'a.md', true), 'c.md');
+		assert.equal(findNextPath(paths, 'c.md', false), 'a.md');
+	});
+
+	test('wraps around to the first (or last) file', () => {
+		assert.equal(findNextPath(paths, 'e.md', true), 'a.md');
+		assert.equal(findNextPath(paths, 'a.md', false), 'e.md');
+	});
+
+	test('when the current file is the only file, it is the current file', () => {
+		assert.equal(findNextPath(['c.md'], 'c.md', true), 'c.md');
+		assert.equal(findNextPath(['c.md'], 'c.md', false), 'c.md');
+	});
+
+	test('when the current file is not among the files, moves to the files around where it would be', () => {
+		assert.equal(findNextPath(paths, 'b.md', true), 'c.md');
+		assert.equal(findNextPath(paths, 'b.md', false), 'a.md');
+		assert.equal(findNextPath(paths, 'd.md', true), 'e.md');
+		assert.equal(findNextPath(paths, 'd.md', false), 'c.md');
+	});
+
+	test('when the current file would be before the first or after the last file, wraps around', () => {
+		assert.equal(findNextPath(paths, '0.md', true), 'a.md');
+		assert.equal(findNextPath(paths, '0.md', false), 'e.md');
+		assert.equal(findNextPath(paths, 'f.md', true), 'a.md');
+		assert.equal(findNextPath(paths, 'f.md', false), 'e.md');
+	});
+
+	test('uses the same order as MarkStore.paths', () => {
+		const sorted = createStore(Object.fromEntries(['B.md', 'a.md', 'folder/x.md', 'c.md'].map(path => [path, file(1)]))).store.paths();
+		const others = sorted.filter(path => path !== 'B.md');
+		assert.equal(findNextPath(others, 'B.md', true), sorted[sorted.indexOf('B.md') + 1]);
+		assert.equal(findNextPath(others, 'B.md', false), sorted[sorted.indexOf('B.md') - 1]);
+	});
+
+	test('when no file is open, it is the first (or last) file', () => {
+		assert.equal(findNextPath(paths, null, true), 'a.md');
+		assert.equal(findNextPath(paths, null, false), 'e.md');
+	});
+
+	test('returns undefined when there are no files', () => {
+		assert.equal(findNextPath([], 'a.md', true), undefined);
+		assert.equal(findNextPath([], null, false), undefined);
 	});
 });

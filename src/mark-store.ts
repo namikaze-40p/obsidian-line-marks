@@ -6,6 +6,25 @@ type Listener = (path: string, source: EditorView | null) => void;
 
 type SetOptions = { ctime?: number, source?: EditorView | null, notify?: boolean };
 
+// The order of jumping across files. The same order as the files in the mark lists (compareByFileName in mark-list.ts).
+const comparePaths = (a: string, b: string): number => a.localeCompare(b);
+
+// The file to jump to after (or before) the current file. `paths` are the files to jump to, sorted by comparePaths.
+// If the current file is not among them (it has no marks to jump to), the files around where it would be are used.
+// Wraps around to the first (or last) file. When no file is open (`current` is null), it is the first (or last) file.
+export const findNextPath = (paths: readonly string[], current: string | null, isNext: boolean): string | undefined => {
+	if (!paths.length) {
+		return undefined;
+	}
+	const index = current === null ? -1 : paths.indexOf(current);
+	if (index >= 0) {
+		return paths[(index + (isNext ? 1 : -1) + paths.length) % paths.length];
+	}
+	const insertAt = current === null ? 0 : paths.findIndex(path => comparePaths(path, current) > 0);
+	const after = insertAt < 0 ? paths.length : insertAt;
+	return isNext ? paths[after % paths.length] : paths[(after - 1 + paths.length) % paths.length];
+};
+
 // File path -> marks. The StateField is the source of truth for positions in editors; this holds line numbers and text for saving.
 export class MarkStore {
 	private listeners = new Set<Listener>();
@@ -29,10 +48,9 @@ export class MarkStore {
 		return this.files[path];
 	}
 
-	// Paths of files with marks (the order of jumping across files).
-	// Sorted with localeCompare, the same order as the files in the mark lists (compareByFileName in mark-list.ts).
+	// Paths of files with marks, in the order of jumping across files (see comparePaths).
 	paths(): string[] {
-		return Object.keys(this.files).sort((a, b) => a.localeCompare(b));
+		return Object.keys(this.files).sort(comparePaths);
 	}
 
 	// If `ctime` is omitted, the saved value is kept. If neither exists, it is 0 (matches no file, so restoring uses only lines whose text matches).
