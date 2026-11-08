@@ -27,21 +27,26 @@ const findLineBlock = (app: App, file: TFile | null, line: number): LineBlock =>
 	}
 };
 
-// The window of the tab: the main window or a pop-out window.
-const windowOf = (leaf: WorkspaceLeaf): Window => leaf.getContainer().win;
+const isInSidebar = (app: App, leaf: WorkspaceLeaf): boolean => {
+	const root = leaf.getRoot();
+	return root === app.workspace.leftSplit || root === app.workspace.rightSplit;
+};
 
-// The tab where the file is already open, in the same window as the tab the user is working in. Tabs in the same tab group come first.
-// Tabs in other windows (pop-out windows) are not used, so that jumping does not move the focus to another window.
+// The tab where the file is already open, in the tab area of the window the user is working in. Tabs in the same tab group come first.
+// Tabs in other windows (pop-out windows) and in the sidebars are not used, so that jumping does not move the focus to another window,
+// or to a note kept in the sidebar for reference (which may also be hidden while the sidebar is collapsed).
+// The tab area of each window is a separate root: the root split of the main window, or a pop-out window.
 const getExistingLeaf = (app: App, path: string): WorkspaceLeaf | undefined => {
-	// When opening from the sidebar, no editor is active, so use the most recently active tab instead.
-	const baseLeaf = app.workspace.getActiveViewOfType(MarkdownView)?.leaf ?? app.workspace.getMostRecentLeaf();
+	// When opening from the sidebar, or while a note in the sidebar is active, use the most recently active tab in the tab areas instead.
+	const activeLeaf = app.workspace.getActiveViewOfType(MarkdownView)?.leaf;
+	const baseLeaf = activeLeaf && !isInSidebar(app, activeLeaf) ? activeLeaf : app.workspace.getMostRecentLeaf();
 	if (!baseLeaf) {
 		return undefined;
 	}
-	const win = windowOf(baseLeaf);
+	const root = baseLeaf.getRoot();
 	// The view state also has the file of a tab not loaded yet (deferred), whose view is not a MarkdownView.
 	const leaves = app.workspace.getLeavesOfType('markdown')
-		.filter(leaf => windowOf(leaf) === win && leaf.getViewState().state?.file === path);
+		.filter(leaf => leaf.getRoot() === root && leaf.getViewState().state?.file === path);
 	return leaves.find(leaf => leaf.parent === baseLeaf.parent) ?? leaves[0];
 };
 
