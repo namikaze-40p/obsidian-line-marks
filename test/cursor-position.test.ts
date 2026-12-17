@@ -23,6 +23,12 @@ describe('findCursorCh', () => {
 	test('lineEnd in a table without a trailing pipe, or with an escaped one, is the end of the line', () => {
 		assert.equal(findCursorCh('| foo | bar', 'lineEnd', 'table'), 11);
 		assert.equal(findCursorCh('| foo | bar \\|', 'lineEnd', 'table'), 14);
+		assert.equal(findCursorCh('| foo | bar \\|  ', 'lineEnd', 'table'), 16);
+	});
+
+	test('lineEnd in a table keeps an escaped pipe before the trailing pipe', () => {
+		assert.equal(findCursorCh('| foo | bar \\| |', 'lineEnd', 'table'), 14);
+		assert.equal(findCursorCh('| foo | bar \\||', 'lineEnd', 'table'), 14);
 	});
 });
 
