@@ -17,7 +17,11 @@ export default defineConfig([
 		},
 		rules: {
 			// Key names are proper nouns and written in capitals.
-			'obsidianmd/ui/sentence-case': ['warn', { brands: ['Ctrl', 'Cmd', 'Alt', 'Option', 'Shift', 'Win', 'Esc'] }],
+			'obsidianmd/ui/sentence-case': ['warn', {
+				brands: ['Ctrl', 'Cmd', 'Alt', 'Option', 'Shift', 'Win', 'Esc'],
+				// Text that quotes a command name, which starts with a capital.
+				ignoreRegex: ['"Toggle mark state"'],
+			}],
 		},
 	},
 	{
