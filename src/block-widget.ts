@@ -30,7 +30,7 @@ export const findWidget = (view: EditorView, pos: number): HTMLElement | null =>
 			return false;
 		}
 	});
-	return widgetEl instanceof HTMLElement ? widgetEl : null;
+	return widgetEl?.instanceOf(HTMLElement) ? widgetEl : null;
 };
 
 // The latest jump in each editor, so that the centering of an earlier jump does not scroll away from a newer one.
